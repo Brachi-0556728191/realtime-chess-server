@@ -29,7 +29,7 @@ void GameEngine::advanceClock(long long ms) {
 void GameEngine::updateBoardTime() const {
     // מאחר והפונקציה נקראת מתוך פונקציות const (כמו הדפסה), נשתמש בהטלה בטוחה 
     // או פשוט נשנה את מצב הלוח דרך ה-const_cast, כיוון שהלוח עצמו משתנה בפועל רק כשמגיע הזמן.
-    if (hasOngoingMove && gameClockMs >= currentMove.endTime) {
+    if (hasOngoingMove && gameClockMs > currentMove.endTime) {
         GameEngine* mutableThis = const_cast<GameEngine*>(this);
         mutableThis->board.setPieceAt(currentMove.toRow, currentMove.toCol, currentMove.pieceToken);
         mutableThis->board.setPieceAt(currentMove.fromRow, currentMove.fromCol, ".");
