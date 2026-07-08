@@ -22,12 +22,14 @@ void GameEngine::setupBoard(const std::vector<std::vector<std::string>>& grid) {
 //  שהתקבל בפקודת wait.
 void GameEngine::advanceClock(long long ms) {
     gameClockMs += ms;
+    // בכל התקדמות שעון, נבדוק אם מהלך הסתיים
+    updateBoardTime();
 }
 // פונקציית העזר הקריטית: בודקת האם המהלך שבתהליך הגיע ליעדו ומעדכנת את הלוח פיזית
 void GameEngine::updateBoardTime() const {
     // מאחר והפונקציה נקראת מתוך פונקציות const (כמו הדפסה), נשתמש בהטלה בטוחה 
     // או פשוט נשנה את מצב הלוח דרך ה-const_cast, כיוון שהלוח עצמו משתנה בפועל רק כשמגיע הזמן.
-    if (hasOngoingMove && gameClockMs > currentMove.endTime) {
+    if (hasOngoingMove && gameClockMs >= currentMove.endTime) {
         GameEngine* mutableThis = const_cast<GameEngine*>(this);
         mutableThis->board.setPieceAt(currentMove.toRow, currentMove.toCol, currentMove.pieceToken);
         mutableThis->board.setPieceAt(currentMove.fromRow, currentMove.fromCol, ".");
@@ -102,8 +104,8 @@ void GameEngine::handleCellClick(size_t row, size_t col) {
     // לפני הכל - נוודא שאם היה מהלך ישן שהסתיים בינתיים, נעדכן אותו
     updateBoardTime();
 
-    // // חוק שחמט הגיוני: אם יש כבר מהלך שקורה כרגע באוויר, נתעלם מלחיצות חדשות עד שיסתיים
-    // if (hasOngoingMove) return;
+    // חוק שחמט הגיוני: אם יש כבר מהלך שקורה כרגע באוויר, נתעלם מלחיצות חדשות עד שיסתיים
+    if (hasOngoingMove) return;
 
     std::string clickedPiece = board.getPieceAt(row, col);
 
