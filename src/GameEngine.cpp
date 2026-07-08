@@ -29,11 +29,13 @@ void GameEngine::advanceClock(long long ms) {
 void GameEngine::updateBoardTime() const {
     // מאחר והפונקציה נקראת מתוך פונקציות const (כמו הדפסה), נשתמש בהטלה בטוחה 
     // או פשוט נשנה את מצב הלוח דרך ה-const_cast, כיוון שהלוח עצמו משתנה בפועל רק כשמגיע הזמן.
-    if (hasOngoingMove && gameClockMs > currentMove.endTime) {
+    if (hasOngoingMove && gameClockMs >= currentMove.endTime) {
         GameEngine* mutableThis = const_cast<GameEngine*>(this);
         mutableThis->board.setPieceAt(currentMove.toRow, currentMove.toCol, currentMove.pieceToken);
         mutableThis->board.setPieceAt(currentMove.fromRow, currentMove.fromCol, ".");
         mutableThis->hasOngoingMove = false; // המהלך הושלם בהצלחה! מאפשר לכלי לזוז שוב מיד
+        // תיקון חשוב: איפוס הבחירה כדי שהכלי שהגיע לא יישאר במצב "מסומן" מהמהלך הקודם
+        mutableThis->hasSelection = false;
     }
 }
 
@@ -147,8 +149,5 @@ void GameEngine::handleCellClick(size_t row, size_t col) {
 }
 
 void GameEngine::printCurrentBoard() const {
-    // רגע לפני ההדפסה: נבדוק האם עבר מספיק זמן והמהלך הושלם
-    updateBoardTime();
-
     board.print(); // קריאה לפונקציה 2 של איטרציה 1
 }
