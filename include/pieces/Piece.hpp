@@ -16,5 +16,6 @@ public:
 
     // פונקציה וירטואלית טהורה: כל כלי חייב לממש את חוק התנועה שלו
     // r1, c1: מיקום נוכחי | r2, c2: מיקום יעד
-    virtual bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const = 0;
+    // isCapture כדי שהרגלי ידע אם הוא מנסה לצעוד או לאכול
+    virtual bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool isCapture = false) const = 0;
 };
