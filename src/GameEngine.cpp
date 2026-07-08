@@ -23,6 +23,17 @@ void GameEngine::setupBoard(const std::vector<std::vector<std::string>>& grid) {
 void GameEngine::advanceClock(long long ms) {
     gameClockMs += ms;
 }
+// פונקציית העזר הקריטית: בודקת האם המהלך שבתהליך הגיע ליעדו ומעדכנת את הלוח פיזית
+void GameEngine::updateBoardTime() const {
+    // מאחר והפונקציה נקראת מתוך פונקציות const (כמו הדפסה), נשתמש בהטלה בטוחה 
+    // או פשוט נשנה את מצב הלוח דרך ה-const_cast, כיוון שהלוח עצמו משתנה בפועל רק כשמגיע הזמן.
+    if (hasOngoingMove && gameClockMs >= currentMove.endTime) {
+        GameEngine* mutableThis = const_cast<GameEngine*>(this);
+        mutableThis->board.setPieceAt(currentMove.toRow, currentMove.toCol, currentMove.pieceToken);
+        mutableThis->board.setPieceAt(currentMove.fromRow, currentMove.fromCol, ".");
+        mutableThis->hasOngoingMove = false; // המהלך הושלם בהצלחה!
+    }
+}
 
 // פונקציית עזר: בודקת האם המסלול בין (r1,c1) ל-(r2,c2) חסום על ידי כלים אחרים
 bool GameEngine::isPathClear(size_t r1, size_t c1, size_t r2, size_t c2) const {
@@ -45,98 +56,6 @@ bool GameEngine::isPathClear(size_t r1, size_t c1, size_t r2, size_t c2) const {
     return true;
 }
 
-// ניהול מכונת המצבים של לחיצה על משבצת
-// void GameEngine::handleCellClick(size_t row, size_t col) {
-//     if (!board.isValidCoordinate(row, col)) return;
-
-//     std::string clickedPiece = board.getPieceAt(row, col);
-
-//     if (clickedPiece != ".") {
-//         if (hasSelection) {
-//             std::string selectedPiece = board.getPieceAt(selectedRow, selectedCol);
-//             if (getPieceColor(selectedPiece) == getPieceColor(clickedPiece)) {
-//                 // החלפת בחירה לכלי ידידותי אחר
-//                 selectedRow = row;
-//                 selectedCol = col;
-//             } else {
-//                 // מהלך אכילה של כלי יריב
-//                 board.setPieceAt(row, col, selectedPiece);
-//                 board.setPieceAt(selectedRow, selectedCol, ".");
-//                 hasSelection = false;
-//             }
-//         } else {
-//             // בחירה ראשונית של כלי
-//             hasSelection = true;
-//             selectedRow = row;
-//             selectedCol = col;
-//         }
-//     } else {
-//         // משבצת ריקה
-//         if (hasSelection) {
-//             std::string selectedPiece = board.getPieceAt(selectedRow, selectedCol);
-//             board.setPieceAt(row, col, selectedPiece);
-//             board.setPieceAt(selectedRow, selectedCol, ".");
-//             hasSelection = false;
-//         }
-//         // אם אין כלי נבחר – הקוד פשוט מתעלם ולא עושה דבר
-//     }
-// }
-
-// void GameEngine::handleCellClick(size_t row, size_t col) {
-//     if (!board.isValidCoordinate(row, col)) return;
-
-//     std::string clickedPiece = board.getPieceAt(row, col);
-
-//     if (clickedPiece != ".") {
-//         if (hasSelection) {
-//             std::string selectedPieceToken = board.getPieceAt(selectedRow, selectedCol);
-            
-//             if (getPieceColor(selectedPieceToken) == getPieceColor(clickedPiece)) {
-//                 // לחיצה על כלי ידידותי -> החלפת בחירה (תמיד מותר)
-//                 selectedRow = row;
-//                 selectedCol = col;
-//             } else {
-//                 // ניסיון אכילת כלי יריב -> נדרש אימות מהלך!
-//                 Piece* pieceObj = createPiece(selectedPieceToken);
-//                 if (pieceObj) {
-//                     bool validShape = pieceObj->isValidMove(selectedRow, selectedCol, row, col);
-//                     // פרש (N) יכול לקפוץ, שאר הכלים צריכים נתיב פנוי
-//                     bool clearPath = (pieceObj->getType() == 'N') || isPathClear(selectedRow, selectedCol, row, col);
-                    
-//                     if (validShape && clearPath) {
-//                         board.setPieceAt(row, col, selectedPieceToken);
-//                         board.setPieceAt(selectedRow, selectedCol, ".");
-//                         hasSelection = false;
-//                     }
-//                     delete pieceObj; // מניעת זליגת זיכרון
-//                 }
-//             }
-//         } else {
-//             // בחירה ראשונית
-//             hasSelection = true;
-//             selectedRow = row;
-//             selectedCol = col;
-//         }
-//     } else {
-//         // ניסיון תנועה למשבצת ריקה -> נדרש אימות מהלך!
-//         if (hasSelection) {
-//             std::string selectedPieceToken = board.getPieceAt(selectedRow, selectedCol);
-//             Piece* pieceObj = createPiece(selectedPieceToken);
-            
-//             if (pieceObj) {
-//                 bool validShape = pieceObj->isValidMove(selectedRow, selectedCol, row, col);
-//                 bool clearPath = (pieceObj->getType() == 'N') || isPathClear(selectedRow, selectedCol, row, col);
-                
-//                 if (validShape && clearPath) {
-//                     board.setPieceAt(row, col, selectedPieceToken);
-//                     board.setPieceAt(selectedRow, selectedCol, ".");
-//                     hasSelection = false;
-//                 }
-//                 delete pieceObj; // מניעת זליגת זיכרון
-//             }
-//         }
-//     }
-// }
 
 /**
  * @brief פונקציית הליבה לאימות מהלכים (לב האיטרציה הרביעית).
@@ -180,6 +99,12 @@ bool GameEngine::canMovePiece(size_t r1, size_t c1, size_t r2, size_t c2) const 
 void GameEngine::handleCellClick(size_t row, size_t col) {
     if (!board.isValidCoordinate(row, col)) return;
 
+    // לפני הכל - נוודא שאם היה מהלך ישן שהסתיים בינתיים, נעדכן אותו
+    updateBoardTime();
+
+    // // חוק שחמט הגיוני: אם יש כבר מהלך שקורה כרגע באוויר, נתעלם מלחיצות חדשות עד שיסתיים
+    // if (hasOngoingMove) return;
+
     std::string clickedPiece = board.getPieceAt(row, col);
 
     if (clickedPiece != ".") {
@@ -193,8 +118,8 @@ void GameEngine::handleCellClick(size_t row, size_t col) {
             } else {
                 // ניסיון אכילת אויב -> שליחה לפונקציית האימות המרכזית
                 if (canMovePiece(selectedRow, selectedCol, row, col)) {
-                    board.setPieceAt(row, col, selectedPieceToken);
-                    board.setPieceAt(selectedRow, selectedCol, ".");
+                    hasOngoingMove = true;
+                    currentMove = { selectedRow, selectedCol, row, col, selectedPieceToken, gameClockMs + MOVE_DURATION_MS };
                     hasSelection = false; // איפוס מצב בחירה
                 }
                 // אם המהלך לא חוקי - הוא פשוט זוכה להתעלמות (Ignored) לפי דרישות המשימה
@@ -211,8 +136,8 @@ void GameEngine::handleCellClick(size_t row, size_t col) {
             std::string selectedPieceToken = board.getPieceAt(selectedRow, selectedCol);
             
             if (canMovePiece(selectedRow, selectedCol, row, col)) {
-                board.setPieceAt(row, col, selectedPieceToken);
-                board.setPieceAt(selectedRow, selectedCol, ".");
+                hasOngoingMove = true;
+                currentMove = { selectedRow, selectedCol, row, col, selectedPieceToken, gameClockMs + MOVE_DURATION_MS };
                 hasSelection = false; // איפוס מצב בחירה
             }
         }
@@ -220,5 +145,8 @@ void GameEngine::handleCellClick(size_t row, size_t col) {
 }
 
 void GameEngine::printCurrentBoard() const {
+    // רגע לפני ההדפסה: נבדוק האם עבר מספיק זמן והמהלך הושלם
+    updateBoardTime();
+
     board.print(); // קריאה לפונקציה 2 של איטרציה 1
 }
