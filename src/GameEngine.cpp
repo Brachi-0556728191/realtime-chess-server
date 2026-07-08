@@ -33,7 +33,7 @@ void GameEngine::updateBoardTime() const {
         GameEngine* mutableThis = const_cast<GameEngine*>(this);
         mutableThis->board.setPieceAt(currentMove.toRow, currentMove.toCol, currentMove.pieceToken);
         mutableThis->board.setPieceAt(currentMove.fromRow, currentMove.fromCol, ".");
-        mutableThis->hasOngoingMove = false; // המהלך הושלם בהצלחה!
+        mutableThis->hasOngoingMove = false; // המהלך הושלם בהצלחה! מאפשר לכלי לזוז שוב מיד
     }
 }
 
@@ -101,10 +101,10 @@ bool GameEngine::canMovePiece(size_t r1, size_t c1, size_t r2, size_t c2) const 
 void GameEngine::handleCellClick(size_t row, size_t col) {
     if (!board.isValidCoordinate(row, col)) return;
 
-    // לפני הכל - נוודא שאם היה מהלך ישן שהסתיים בינתיים, נעדכן אותו
+    // רענון מצב הלוח לפני בדיקת הלחיצה הנוכחית    
     updateBoardTime();
 
-    // חוק שחמט הגיוני: אם יש כבר מהלך שקורה כרגע באוויר, נתעלם מלחיצות חדשות עד שיסתיים
+    //אם יש כבר מהלך שקורה כרגע באוויר, נתעלם מלחיצות חדשות עד שיסתיים
     if (hasOngoingMove) return;
 
     std::string clickedPiece = board.getPieceAt(row, col);
