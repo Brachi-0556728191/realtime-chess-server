@@ -6,7 +6,7 @@
 class Rook : public Piece {
 public:
     Rook(char color) : Piece(color, 'R') {}
-    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const override {
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool) const override {
         // צריח זז רק באותו טור או באותה שורה
         return (r1 == r2 || c1 == c2);
     }
@@ -16,7 +16,7 @@ public:
 class Bishop : public Piece {
 public:
     Bishop(char color) : Piece(color, 'B') {}
-    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const override {
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool) const override {
         // רץ זז באלכסון: הפרש השורות שווה להפרש העמודות בערך מוחלט
         return std::abs((long long)r1 - (long long)r2) == std::abs((long long)c1 - (long long)c2);
     }
@@ -26,7 +26,7 @@ public:
 class Knight : public Piece {
 public:
     Knight(char color) : Piece(color, 'N') {}
-    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const override {
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool) const override {
         long long dr = std::abs((long long)r1 - (long long)r2);
         long long dc = std::abs((long long)c1 - (long long)c2);
         // פרש זז בצורת L (2 ו-1 או 1 ו-2) ונשעו לא צריך לבדוק נתיב פנוי כי הוא קופץ
@@ -38,7 +38,7 @@ public:
 class Queen : public Piece {
 public:
     Queen(char color) : Piece(color, 'Q') {}
-    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const override {
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool) const override {
         // מלכה היא שילוב של צריח (ישר) ורץ (אלכסון)
         bool isStraight = (r1 == r2 || c1 == c2);
         bool isDiagonal = std::abs((long long)r1 - (long long)r2) == std::abs((long long)c1 - (long long)c2);
@@ -50,11 +50,28 @@ public:
 class King : public Piece {
 public:
     King(char color) : Piece(color, 'K') {}
-    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2) const override {
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool) const override {
         long long dr = std::abs((long long)r1 - (long long)r2);
         long long dc = std::abs((long long)c1 - (long long)c2);
         // מלך זז לכל כיוון אבל רק משבצת אחת לכל היותר
         return (dr <= 1 && dc <= 1);
+    }
+};
+
+// --- 6. רגלי (Pawn) ---
+class Pawn : public Piece {
+public:
+    Pawn(char color) : Piece(color, 'P') {}
+    bool isValidMove(size_t r1, size_t c1, size_t r2, size_t c2, bool isCapture) const override {
+        long long dr = (long long)r2 - (long long)r1;
+        long long dc = (long long)c2 - (long long)c1;
+        long long requiredDirection = (color == 'w') ? -1 : 1;
+
+        if (isCapture) {
+            return (dr == requiredDirection) && (std::abs(dc) == 1);
+        } else {
+            return (dr == requiredDirection) && (dc == 0);
+        }
     }
 };
 
@@ -69,5 +86,6 @@ Piece* createPiece(const std::string& token) {
     if (type == 'N') return new Knight(color);
     if (type == 'Q') return new Queen(color);
     if (type == 'K') return new King(color);
+    if (type == 'P') return new Pawn(color);
     return nullptr;
 }
